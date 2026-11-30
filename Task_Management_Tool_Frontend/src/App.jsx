@@ -20,6 +20,7 @@ import Messages from "./pages/admin/Messages";
 import AdminCreateTasks from "./pages/admin/AdminCreateTasks";
 import AdminAllTasks from "./pages/admin/AdminAllTasks";
 
+import Signup from './pages/Signup'
 import AdminTrackViewAll from "./pages/admin/tracking/AdminTrackViewAll";
 import AdminTrackCompleted from "./pages/admin/tracking/AdminTrackCompleted";
 import AdminTrackPending from "./pages/admin/tracking/AdminTrackPending";
@@ -46,6 +47,9 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={user ? <Navigate to={user.role === "admin" ? "/admin/dashboard" : "/dashboard"} replace /> : <Login />} />
 
+      <Route path="/signup" element={user ? <Navigate to="/dashboard" replace /> : <Signup />} />
+      +   <Route path="/login" element={user ? <Navigate to={user.role === "admin" ? "/admin/dashboard" : "/dashboard"} replace /> : <Login />} />
+
       {/* Main Layout Routes */}
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
 
@@ -57,7 +61,6 @@ function AppRoutes() {
         <Route path="/tracking/pending" element={<TrackingPending />} />
         <Route path="/tracking/overdue" element={<TrackingOverdue />} />
         <Route path="/messages" element={<UserMessages />} />
-
         {/* Admin Routes */}
         <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
         {/* <Route path="/admin/tasks" element={<AdminRoute><AdminTasks /></AdminRoute>} /> */}

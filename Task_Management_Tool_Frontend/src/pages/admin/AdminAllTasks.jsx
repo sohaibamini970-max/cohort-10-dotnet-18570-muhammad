@@ -1,17 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Search,
-  Filter,
-  CalendarDays,
-  ListChecks,
-  AlertTriangle,
-  Send,
-  CheckCircle2,
-  X,
-  ExternalLink,
-  Link2,
-  FileText,
-  Download,
+  Search, Filter, CalendarDays, ListChecks, AlertTriangle, Send, CheckCircle2, X, ExternalLink, Link2, FileText, Download,
 } from "lucide-react";
 import { useTasks } from "../../context/TaskContext";
 import TaskDetailModal from "../../components/TaskDetailModal";
@@ -63,9 +52,10 @@ export default function AdminAllTasks() {
 
   const filtered = useMemo(() => {
     return tasks.filter((t) => {
+      const fullName = `${t.assignee?.firstName || ""} ${t.assignee?.lastName || ""}`.toLowerCase();
       const matchesQuery =
         t.title.toLowerCase().includes(query.toLowerCase()) ||
-        t.assignee.toLowerCase().includes(query.toLowerCase());
+        fullName.includes(query.toLowerCase());
       const matchesStatus = statusFilter === "All" || t.status === statusFilter;
       return matchesQuery && matchesStatus;
     });
@@ -119,8 +109,9 @@ export default function AdminAllTasks() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
           {filtered.map((t) => {
-            const steps = t.workBreakdown || [];
-            const done = steps.filter((s) => s.done).length;
+            // 👇 BACKEND USES 'workSteps' AND 'isDone' NOW 👇
+            const steps = t.workSteps || [];
+            const done = steps.filter((s) => s.isDone).length;
             const stepPct = steps.length ? Math.round((done / steps.length) * 100) : 0;
             const challengeCount = (t.challenges || []).length;
 
@@ -184,13 +175,13 @@ export default function AdminAllTasks() {
                 <div className="flex items-center gap-2 mb-4 relative z-10 flex-wrap">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
                     <span className="w-5 h-5 rounded-full bg-gradient-to-br from-primary-500 to-purple-500 text-white text-[10px] font-bold flex items-center justify-center">
-                      {t.assignee?.[0]?.toUpperCase() || "?"}
+                      {t.assignee?.firstName?.[0]?.toUpperCase() || "?"}
                     </span>
-                    {t.assignee}
+                    {t.assignee?.firstName} {t.assignee?.lastName}
                   </span>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
                     <CalendarDays size={12} className="text-slate-500" />
-                    {fmtDate(t.due)}
+                    {fmtDate(t.dueDate)}
                   </span>
                   {challengeCount > 0 && (
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-50 text-xs font-bold text-amber-700 border border-amber-200">
@@ -202,41 +193,28 @@ export default function AdminAllTasks() {
 
                 <div className="grid grid-cols-3 gap-2 mt-auto relative z-10 pt-3 border-t border-slate-100">
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setViewWork(t);
-                    }}
+                    onClick={(e) => { e.stopPropagation(); setViewWork(t); }}
                     className="flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl text-xs font-bold text-primary-700 bg-primary-50 hover:bg-primary-100 border border-primary-100 transition active:scale-95"
                   >
                     <ListChecks size={14} /> Work
                   </button>
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setViewChallenges(t);
-                    }}
+                    onClick={(e) => { e.stopPropagation(); setViewChallenges(t); }}
                     className="flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-100 transition active:scale-95"
                   >
                     <AlertTriangle size={14} /> Challenges
                   </button>
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setViewSubmission(t);
-                    }}
+                    onClick={(e) => { e.stopPropagation(); setViewSubmission(t); }}
                     className={`flex items-center justify-center gap-1 px-2 py-2.5 rounded-xl text-xs font-bold transition active:scale-95 ${t.status === "Completed" || t.submission
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                        : "text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-md shadow-emerald-500/30"
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                      : "text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-md shadow-emerald-500/30"
                       }`}
                   >
                     {t.status === "Completed" || t.submission ? (
-                      <>
-                        <CheckCircle2 size={14} /> Submitted
-                      </>
+                      <><CheckCircle2 size={14} /> Submitted</>
                     ) : (
-                      <>
-                        <Send size={14} /> Submit
-                      </>
+                      <><Send size={14} /> Submit</>
                     )}
                   </button>
                 </div>
@@ -246,45 +224,31 @@ export default function AdminAllTasks() {
         </div>
       )}
 
+      {/* --- MODALS --- */}
       {liveDetail && (
         <TaskDetailModal
           task={liveDetail}
           onClose={() => setDetailTask(null)}
-          onOpenWork={(task) => {
-            setDetailTask(null);
-            setViewWork(task);
-          }}
-          onOpenChallenges={(task) => {
-            setDetailTask(null);
-            setViewChallenges(task);
-          }}
-          onOpenSubmit={(task) => {
-            setDetailTask(null);
-            setViewSubmission(task);
-          }}
+          onOpenWork={(task) => { setDetailTask(null); setViewWork(task); }}
+          onOpenChallenges={(task) => { setDetailTask(null); setViewChallenges(task); }}
+          onOpenSubmit={(task) => { setDetailTask(null); setViewSubmission(task); }}
         />
       )}
 
       {liveWork && (
-        <SimpleModal
-          title="Task Work Breakdown"
-          icon={ListChecks}
-          color="text-primary-600"
-          taskTitle={liveWork.title}
-          onClose={() => setViewWork(null)}
-        >
-          {liveWork.workBreakdown?.length === 0 ? (
+        <SimpleModal title="Task Work Breakdown" icon={ListChecks} color="text-primary-600" taskTitle={liveWork.title} onClose={() => setViewWork(null)}>
+          {liveWork.workSteps?.length === 0 ? (
             <p className="text-sm text-slate-500 italic py-4 text-center">No work breakdown added yet.</p>
           ) : (
             <div className="space-y-2">
-              {liveWork.workBreakdown.map((s) => (
+              {liveWork.workSteps.map((s) => (
                 <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  {s.done ? (
+                  {s.isDone ? (
                     <CheckCircle2 size={18} className="text-emerald-500 flex-shrink-0" />
                   ) : (
                     <div className="w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0" />
                   )}
-                  <p className={`text-sm ${s.done ? "text-slate-500 line-through" : "text-slate-700"}`}>
+                  <p className={`text-sm ${s.isDone ? "text-slate-500 line-through" : "text-slate-700"}`}>
                     {s.title}
                   </p>
                 </div>
@@ -295,13 +259,7 @@ export default function AdminAllTasks() {
       )}
 
       {liveChallenges && (
-        <SimpleModal
-          title="Reported Challenges"
-          icon={AlertTriangle}
-          color="text-amber-600"
-          taskTitle={liveChallenges.title}
-          onClose={() => setViewChallenges(null)}
-        >
+        <SimpleModal title="Reported Challenges" icon={AlertTriangle} color="text-amber-600" taskTitle={liveChallenges.title} onClose={() => setViewChallenges(null)}>
           {liveChallenges.challenges?.length === 0 ? (
             <div className="text-center py-6">
               <CheckCircle2 size={32} className="mx-auto text-emerald-500 mb-2" />
@@ -313,20 +271,12 @@ export default function AdminAllTasks() {
               {liveChallenges.challenges.map((c, i) => (
                 <div key={c.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50">
                   <div className="flex items-start gap-2.5 mb-2">
-                    <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
-                      {i + 1}
-                    </span>
-                    <p className="text-sm font-semibold text-slate-800 leading-snug">
-                      {c.problem}
-                    </p>
+                    <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-700 text-xs font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                    <p className="text-sm font-semibold text-slate-800 leading-snug">{c.problem}</p>
                   </div>
                   <div className="flex gap-2 ml-8">
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-red-100 text-red-700">
-                      {c.impact} Impact
-                    </span>
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">
-                      {c.status}
-                    </span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-red-100 text-red-700">{c.impact} Impact</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">{c.status}</span>
                   </div>
                 </div>
               ))}
@@ -336,13 +286,7 @@ export default function AdminAllTasks() {
       )}
 
       {liveSubmission && (
-        <SimpleModal
-          title={liveSubmission.submission ? "Task Submission" : "Submit Task"}
-          icon={Send}
-          color="text-emerald-600"
-          taskTitle={liveSubmission.title}
-          onClose={() => setViewSubmission(null)}
-        >
+        <SimpleModal title={liveSubmission.submission ? "Task Submission" : "Submit Task"} icon={Send} color="text-emerald-600" taskTitle={liveSubmission.title} onClose={() => setViewSubmission(null)}>
           {!liveSubmission.submission ? (
             <div className="text-center py-8">
               <p className="text-sm text-slate-500">This task has not been submitted yet.</p>
@@ -353,35 +297,47 @@ export default function AdminAllTasks() {
                 <CheckCircle2 size={16} /> Submitted on {fmtDate(liveSubmission.submission.submittedAt)}
               </div>
 
-              {liveSubmission.submission.links?.length > 0 && (
-                <div>
-                  <p className="text-xs font-bold uppercase text-slate-500 mb-2">Links ({liveSubmission.submission.links.length})</p>
-                  <div className="space-y-2">
-                    {liveSubmission.submission.links.map((l, i) => (
-                      <a key={i} href={l} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-primary-600 bg-slate-50 p-3 rounded-xl border border-slate-200 hover:underline">
-                        <Link2 size={16} className="flex-shrink-0" />
-                        <span className="truncate">{l}</span>
-                        <ExternalLink size={14} className="ml-auto flex-shrink-0" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {/* 👇 PARSE STRINGS TO ARRAYS SAFELY 👇 */}
+              {(() => {
+                let links = [];
+                let files = [];
+                try { if (liveSubmission.submission.links) links = JSON.parse(liveSubmission.submission.links); } catch (e) { }
+                try { if (liveSubmission.submission.files) files = JSON.parse(liveSubmission.submission.files); } catch (e) { }
 
-              {liveSubmission.submission.files?.length > 0 && (
-                <div>
-                  <p className="text-xs font-bold uppercase text-slate-500 mb-2">Files ({liveSubmission.submission.files.length})</p>
-                  <div className="space-y-2">
-                    {liveSubmission.submission.files.map((f, i) => (
-                      <a key={i} href={f.dataUrl} download={f.name} className="flex items-center gap-2 text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 hover:bg-slate-100 transition">
-                        <FileText size={16} className="text-indigo-500 flex-shrink-0" />
-                        <span className="truncate flex-1">{f.name}</span>
-                        <Download size={14} className="ml-auto flex-shrink-0" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
+                return (
+                  <>
+                    {links?.length > 0 && (
+                      <div>
+                        <p className="text-xs font-bold uppercase text-slate-500 mb-2">Links ({links.length})</p>
+                        <div className="space-y-2">
+                          {links.map((l, i) => (
+                            <a key={i} href={l} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-primary-600 bg-slate-50 p-3 rounded-xl border border-slate-200 hover:underline">
+                              <Link2 size={16} className="flex-shrink-0" />
+                              <span className="truncate">{l}</span>
+                              <ExternalLink size={14} className="ml-auto flex-shrink-0" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {files?.length > 0 && (
+                      <div>
+                        <p className="text-xs font-bold uppercase text-slate-500 mb-2">Files ({files.length})</p>
+                        <div className="space-y-2">
+                          {files.map((f, i) => (
+                            <a key={i} href={f.dataUrl || "#"} download={f.name} className="flex items-center gap-2 text-sm text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 hover:bg-slate-100 transition">
+                              <FileText size={16} className="text-indigo-500 flex-shrink-0" />
+                              <span className="truncate flex-1">{f.name || f}</span>
+                              <Download size={14} className="ml-auto flex-shrink-0" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )
+              })()}
             </div>
           )}
         </SimpleModal>
@@ -399,22 +355,15 @@ function SimpleModal({ title, icon: Icon, color, taskTitle, onClose, children })
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <Icon size={18} className={color} />
-              <span className={`text-xs font-bold uppercase tracking-wide ${color}`}>
-                {title}
-              </span>
+              <span className={`text-xs font-bold uppercase tracking-wide ${color}`}>{title}</span>
             </div>
             <h3 className="text-lg font-bold text-slate-800 truncate">{taskTitle}</h3>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 flex-shrink-0"
-          >
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 flex-shrink-0">
             <X size={18} />
           </button>
         </div>
-        <div className="p-6">
-          {children}
-        </div>
+        <div className="p-6">{children}</div>
       </div>
     </div>
   );

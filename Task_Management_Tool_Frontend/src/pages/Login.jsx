@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Mail, Lock, Eye, EyeOff, ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ShieldCheck, AlertCircle, Loader2, CheckCircle2 } from "lucide-react";
 
 import loginImage from "../assets/loginimage.png";
 
@@ -11,6 +11,9 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const location = useLocation();
+  const justRegistered = location.state?.registered;
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -89,6 +92,13 @@ export default function Login() {
             </p>
           </div>
 
+          {justRegistered && (
+            <div className="mb-4 flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <CheckCircle2 size={16} className="flex-shrink-0" />
+              Account created! Please sign in.
+            </div>
+          )}
+
           {error && (
             <div className="mb-6 flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">
               <AlertCircle size={16} className="flex-shrink-0" /> {error}
@@ -150,6 +160,12 @@ export default function Login() {
                 "Sign In"
               )}
             </button>
+            <p className="text-center text-sm text-slate-500 mt-6">
+              Don't have an account?{" "}
+              <Link to="/signup" className="text-slate-900 font-semibold hover:underline">
+                Sign up
+              </Link>
+            </p>
           </form>
 
         </div>

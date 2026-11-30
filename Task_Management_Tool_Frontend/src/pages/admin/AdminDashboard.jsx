@@ -36,11 +36,16 @@ export default function AdminDashboard() {
     // Get unique assignees and their task counts
     const teamStats = {};
     tasks.forEach((t) => {
-      if (!teamStats[t.assignee]) {
-        teamStats[t.assignee] = { total: 0, completed: 0 };
+      // Create a readable name string from the nested assignee object
+      const name = t.assignee
+        ? `${t.assignee.firstName} ${t.assignee.lastName}`.trim()
+        : "Unassigned";
+
+      if (!teamStats[name]) {
+        teamStats[name] = { total: 0, completed: 0 };
       }
-      teamStats[t.assignee].total += 1;
-      if (t.status === "Completed") teamStats[t.assignee].completed += 1;
+      teamStats[name].total += 1;
+      if (t.status === "Completed") teamStats[name].completed += 1;
     });
 
     return { total, inProgress, completed, pending, teamStats };
@@ -54,7 +59,7 @@ export default function AdminDashboard() {
           Admin Dashboard
         </h1>
         <p className="text-slate-500 dark:text-slate-400 mt-1">
-          Welcome back, {user?.name?.split(" ")[0] || "Admin"}. Here is the overview of all team activities.
+          Welcome back, {user?.firstName || user?.name?.split(" ")[0] || "Admin"}. Here is the overview of all team activities.
         </p>
       </div>
 
@@ -111,27 +116,31 @@ export default function AdminDashboard() {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 font-bold text-slate-600">
-                    {t.assignee[0]}
+                    {/* Safely get first initial */}
+                    {t.assignee?.firstName?.[0]?.toUpperCase() || "?"}
                   </div>
                   <div className="min-w-0">
                     <p className="font-semibold text-sm truncate text-slate-800">
                       {t.title}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Assigned to {t.assignee}
+                      Assigned to {t.assignee?.firstName} {t.assignee?.lastName}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-3">
-                  <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${priorityColor[t.priority]}`}>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${priorityColor[t.priority] || "bg-slate-100"}`}>
                     {t.priority}
                   </span>
-                  <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${statusColor[t.status]}`}>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${statusColor[t.status] || "bg-slate-100"}`}>
                     {t.status}
                   </span>
                 </div>
               </div>
             ))}
+            {tasks.length === 0 && (
+              <p className="text-center text-slate-500 text-sm py-4 italic">No tasks created yet.</p>
+            )}
           </div>
         </div>
 
@@ -150,7 +159,7 @@ export default function AdminDashboard() {
                 return (
                   <div key={name}>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="font-semibold text-slate-700">
+                      <span className="font-semibold text-slate-700 truncate mr-2">
                         {name}
                       </span>
                       <span className="font-bold text-slate-600">
@@ -166,6 +175,9 @@ export default function AdminDashboard() {
                   </div>
                 );
               })}
+            {Object.keys(metrics.teamStats).length === 0 && (
+              <p className="text-center text-slate-500 text-sm py-4 italic">No team data yet.</p>
+            )}
           </div>
         </div>
       </div>

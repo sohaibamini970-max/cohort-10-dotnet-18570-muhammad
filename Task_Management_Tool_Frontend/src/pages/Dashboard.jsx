@@ -7,53 +7,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-
-const stats = [
-  {
-    label: "Total Tasks",
-    value: 128,
-    icon: ListTodo,
-    bg: "bg-indigo-500",
-    text: "text-white",
-    change: "+12%",
-    trend: "up",
-  },
-  {
-    label: "In Progress",
-    value: 24,
-    icon: Clock,
-    bg: "bg-amber-500",
-    text: "text-white",
-    change: "+3%",
-    trend: "up",
-  },
-  {
-    label: "Completed",
-    value: 89,
-    icon: CheckCircle2,
-    bg: "bg-emerald-500",
-    text: "text-white",
-    change: "+8%",
-    trend: "up",
-  },
-  {
-    label: "Overdue",
-    value: 15,
-    icon: AlertCircle,
-    bg: "bg-rose-500",
-    text: "text-white",
-    change: "-2%",
-    trend: "down",
-  },
-];
-
-const recentTasks = [
-  { id: 1, title: "Design new landing page", status: "In Progress", assignee: "Sarah K.", due: "Today", priority: "High" },
-  { id: 2, title: "Fix login bug on mobile", status: "Completed", assignee: "John D.", due: "Today", priority: "Medium" },
-  { id: 3, title: "Write API documentation", status: "Pending", assignee: "Mike R.", due: "Tomorrow", priority: "Low" },
-  { id: 4, title: "Review Q4 roadmap", status: "In Progress", assignee: "Emma L.", due: "Dec 12", priority: "High" },
-  { id: 5, title: "Update dashboard charts", status: "Pending", assignee: "Alex P.", due: "Dec 15", priority: "Medium" },
-];
+import { useTasks } from "../context/TaskContext";
 
 const statusColor = {
   Completed: "bg-emerald-100 text-emerald-700",
@@ -69,6 +23,27 @@ const priorityColor = {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { tasks } = useTasks();
+
+  // Calculate stats dynamically
+  const total = tasks.length;
+  const inProgress = tasks.filter((t) => t.status === "In Progress").length;
+  const completed = tasks.filter((t) => t.status === "Completed").length;
+  const pending = tasks.filter((t) => t.status === "Pending").length;
+
+  // Calculate completion percentage for the progress panel
+  const completionPct = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const pendingPct = total === 0 ? 0 : Math.round((pending / total) * 100);
+
+  // Use last 5 tasks for recent table
+  const recentTasks = tasks.slice(0, 5);
+
+  const dynamicStats = [
+    { label: "Total Tasks", value: total, icon: ListTodo, bg: "bg-indigo-500", text: "text-white", change: "+12%", trend: "up" },
+    { label: "In Progress", value: inProgress, icon: Clock, bg: "bg-amber-500", text: "text-white", change: "+3%", trend: "up" },
+    { label: "Completed", value: completed, icon: CheckCircle2, bg: "bg-emerald-500", text: "text-white", change: "+8%", trend: "up" },
+    { label: "Pending", value: pending, icon: AlertCircle, bg: "bg-rose-500", text: "text-white", change: "-2%", trend: "down" },
+  ];
 
   return (
     <div className="space-y-6">
@@ -79,14 +54,14 @@ export default function Dashboard() {
             Dashboard 👋
           </h1>
           <p className="text-slate-500 mt-1">
-            Here's what's happening with your tasks today.
+            Welcome back, {user?.firstName || user?.name?.split(" ")[0] || "User"}. Here's what's happening with your tasks today.
           </p>
         </div>
       </div>
 
       {/* Stats — Solid colored cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        {stats.map((s) => (
+        {dynamicStats.map((s) => (
           <div
             key={s.label}
             className={`${s.bg} rounded-2xl p-5 text-white transition-all duration-200 hover:brightness-105`}
@@ -96,9 +71,8 @@ export default function Dashboard() {
                 <s.icon size={24} className="text-white" />
               </div>
               <span
-                className={`text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1 bg-white/25 ${
-                  s.trend === "down" ? "text-red-100" : "text-emerald-50"
-                }`}
+                className={`text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1 bg-white/25 ${s.trend === "down" ? "text-red-100" : "text-emerald-50"
+                  }`}
               >
                 <TrendingUp
                   size={12}
@@ -118,7 +92,7 @@ export default function Dashboard() {
       {/* Recent Tasks + Side Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Tasks Table */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div className="flex items-center justify-between p-5 border-b border-slate-200">
             <h3 className="font-bold text-lg text-indigo-600">Recent Tasks</h3>
             <button className="text-sm font-semibold text-indigo-600 hover:text-primary-700 flex items-center gap-1">
@@ -127,7 +101,7 @@ export default function Dashboard() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-indigo-600" >
+              <thead className="bg-indigo-600">
                 <tr className="text-left text-white border-b border-slate-200">
                   <th className="px-5 py-3 font-bold">Task</th>
                   <th className="px-5 py-3 font-bold">Assignee</th>
@@ -142,14 +116,14 @@ export default function Dashboard() {
                     key={t.id}
                     className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition"
                   >
-                    <td className="px-5 py-4 font-semibold text-slate-800 whitespace-nowrap">
+                    <td className="px-5 py-4 font-semibold text-slate-800 max-w-[200px] truncate">
                       {t.title}
                     </td>
                     <td className="px-5 py-4 font-medium text-slate-600 whitespace-nowrap">
-                      {t.assignee}
+                      {t.assignee?.firstName} {t.assignee?.lastName}
                     </td>
                     <td className="px-5 py-4 font-medium text-slate-600 whitespace-nowrap">
-                      {t.due}
+                      {t.dueDate ? new Date(t.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"}
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
                       <span className={`text-xs font-bold px-2 py-1 rounded-full ${priorityColor[t.priority]}`}>
@@ -163,19 +137,26 @@ export default function Dashboard() {
                     </td>
                   </tr>
                 ))}
+                {recentTasks.length === 0 && (
+                  <tr>
+                    <td colSpan="5" className="px-5 py-8 text-center text-slate-400 italic">
+                      No tasks assigned yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
         </div>
 
         {/* Progress Panel */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h3 className="font-bold text-lg mb-4 text-indigo-600">This Week</h3>
           <div className="space-y-5">
             {[
-              { label: "Productivity", value: 78, color: "bg-primary-600" },
-              { label: "Task completion", value: 64, color: "bg-emerald-500" },
-              { label: "On-time delivery", value: 92, color: "bg-amber-500" },
+              { label: "Task completion", value: completionPct, color: "bg-emerald-500" },
+              { label: "Pending Work", value: pendingPct, color: "bg-amber-500" },
+              { label: "On-time delivery", value: 92, color: "bg-primary-600" }, // Kept hardcoded as a placeholder
             ].map((p) => (
               <div key={p.label}>
                 <div className="flex justify-between text-sm mb-2">
@@ -193,26 +174,26 @@ export default function Dashboard() {
           </div>
 
           <div className="mt-6 pt-5 border-t border-slate-200">
-            <h4 className="font-bold mb-3 text-sm">Team Activity</h4>
+            <h4 className="font-bold mb-3 text-sm">Recent Activity</h4>
             <div className="space-y-3">
-              {[
-                { name: "Sarah", action: "completed a task", time: "5m ago" },
-                { name: "Mike", action: "commented on bug #42", time: "20m ago" },
-                { name: "Emma", action: "created a new task", time: "1h ago" },
-              ].map((a, i) => (
+              {/* Dynamically map from your recent tasks */}
+              {recentTasks.slice(0, 3).map((t, i) => (
                 <div key={i} className="flex items-start gap-3 text-sm">
-                  <div className="w-8 h-8 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                    {a.name[0]}
+                  <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                    {t.assignee?.firstName?.[0] || "U"}
                   </div>
                   <div>
                     <p className="text-slate-700 font-medium">
-                      <span className="font-bold">{a.name}</span>{" "}
-                      {a.action}
+                      <span className="font-bold">{t.assignee?.firstName || "User"}</span>{" "}
+                      updated <span className="font-semibold text-slate-800">{t.title}</span>
                     </p>
-                    <p className="text-xs text-slate-400">{a.time}</p>
+                    <p className="text-xs text-slate-400">Recently</p>
                   </div>
                 </div>
               ))}
+              {recentTasks.length === 0 && (
+                <p className="text-sm text-slate-500 italic">No recent activity.</p>
+              )}
             </div>
           </div>
         </div>

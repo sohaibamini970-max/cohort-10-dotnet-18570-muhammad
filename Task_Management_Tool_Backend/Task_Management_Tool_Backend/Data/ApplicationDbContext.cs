@@ -12,5 +12,9 @@ namespace Task_Management_Tool_Backend.Data
 
         // Only the Users table for now
         public DbSet<User> Users { get; set; }
+        public DbSet<TaskItem> Tasks { get; set; }
+        public DbSet<TaskStep> TaskSteps { get; set; }
+        public DbSet<TaskChallenge> TaskChallenges { get; set; }
+        public DbSet<TaskSubmission> TaskSubmissions { get; set; }
     }
 }

@@ -1,61 +1,151 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
+import { useAuth } from "./AuthContext";
 
 const TaskContext = createContext();
-
-const SEED = [
-  {
-    id: 1,
-    title: "Design new landing page",
-    description: "Wireframe and high-fidelity mockups for the marketing site.",
-    status: "In Progress",
-    priority: "High",
-    assignee: "Sarah K.",
-    due: "2026-11-12",
-    workBreakdown: [
-      { id: "w1", title: "Analyze requirements", done: true },
-      { id: "w2", title: "Sketch wireframes", done: true },
-      { id: "w3", title: "Build high-fidelity mockups", done: false },
-      { id: "w4", title: "Team review", done: false },
-    ],
-    challenges: [
-      { id: "c1", problem: "Brand guidelines not finalized", impact: "High", status: "In Progress" },
-    ],
-    submission: null,
-  },
-  // ... other seed tasks (add `submission: null` to each)
-];
+const API_BASE = "https://localhost:7213/api/tasks";
 
 export function TaskProvider({ children }) {
-  const [tasks, setTasks] = useState(() => {
-    const stored = localStorage.getItem("tm_tasks");
-    return stored ? JSON.parse(stored) : SEED;
-  });
+  const [tasks, setTasks] = useState([]);
+  const [users, setUsers] = useState([]); // For admin dropdown
+  const { user } = useAuth();
+
+  const fetchTasks = async () => {
+    if (!user) return;
+
+    const token = localStorage.getItem("tm_token");
+    if (!token) return;
+
+    try {
+      // 👇 Make sure the URL is JUST API_BASE. Do not add '/tasks' to the end.
+      const res = await fetch(API_BASE, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setTasks(data);
+      } else {
+        // If it's still failing, this will catch the empty response safely
+        console.error("Backend returned status:", res.status);
+      }
+    } catch (err) {
+      console.error("Fetch failed", err);
+    }
+  };
+
+  const fetchUsers = async () => {
+    if (user?.role !== "admin") return;
+    const token = localStorage.getItem("tm_token");
+    const res = await fetch(`${API_BASE}/users`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setUsers(data);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem("tm_tasks", JSON.stringify(tasks));
-  }, [tasks]);
+    fetchTasks();
+    fetchUsers();
+  }, [user]);
 
-  const createTask = (data) => {
-    const newTask = {
-      workBreakdown: [],
-      challenges: [],
-      submission: null,
-      ...data,
-      id: Date.now(),
-    };
-    setTasks((prev) => [newTask, ...prev]);
+  const createTask = async (taskData) => {
+    const token = localStorage.getItem("tm_token");
+    const res = await fetch(API_BASE, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(taskData)
+    });
+    if (res.ok) await fetchTasks();
   };
 
-  const updateTask = (id, data) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...data } : t)));
+  const toggleStep = async (taskId, stepId) => {
+    const token = localStorage.getItem("tm_token");
+    await fetch(`${API_BASE}/${taskId}/steps/${stepId}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    await fetchTasks();
   };
 
-  const deleteTask = (id) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+  const addChallenge = async (taskId, challenge) => {
+    const token = localStorage.getItem("tm_token");
+    await fetch(`${API_BASE}/${taskId}/challenges`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(challenge)
+    });
+    await fetchTasks();
   };
 
+  const submitTask = async (taskId, submission) => {
+    const token = localStorage.getItem("tm_token");
+    await fetch(`${API_BASE}/${taskId}/submit`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(submission)
+    });
+    await fetchTasks();
+  };
+
+  const addStep = async (taskId, title) => {
+    const token = localStorage.getItem("tm_token");
+    await fetch(`${API_BASE}/${taskId}/steps`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ title })
+    });
+    await fetchTasks();
+  };
+
+  const updateSubmission = async (taskId, submission) => {
+    const token = localStorage.getItem("tm_token");
+    await fetch(`${API_BASE}/${taskId}/submit`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify(submission)
+    });
+    await fetchTasks();
+  };
+
+  // Add this inside your TaskProvider
+  const reopenTask = async (taskId) => {
+    const token = localStorage.getItem("tm_token");
+    try {
+      const res = await fetch(`${API_BASE}/${taskId}/reopen`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        await fetchTasks(); // Refresh the tasks
+      }
+    } catch (err) {
+      console.error("Error reopening task:", err);
+    }
+  };
+
+  // Update your Provider value:
   return (
-    <TaskContext.Provider value={{ tasks, createTask, updateTask, deleteTask }}>
+    <TaskContext.Provider value={{ tasks, users, createTask, toggleStep, addChallenge, submitTask, addStep, reopenTask }}>
       {children}
     </TaskContext.Provider>
   );
