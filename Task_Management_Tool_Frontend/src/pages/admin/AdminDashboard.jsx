@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTasks } from "../../context/TaskContext";
 import { useAuth } from "../../context/AuthContext";
+import { useNavigate} from "react-router-dom";
 
 const statusColor = {
   Completed: "bg-emerald-100 text-emerald-700",
@@ -26,12 +27,14 @@ const priorityColor = {
 export default function AdminDashboard() {
   const { tasks } = useTasks();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const metrics = useMemo(() => {
     const total = tasks.length;
     const inProgress = tasks.filter((t) => t.status === "In Progress").length;
     const completed = tasks.filter((t) => t.status === "Completed").length;
     const pending = tasks.filter((t) => t.status === "Pending").length;
+
 
     // Get unique assignees and their task counts
     const teamStats = {};
@@ -50,6 +53,10 @@ export default function AdminDashboard() {
 
     return { total, inProgress, completed, pending, teamStats };
   }, [tasks]);
+
+  function redirectToTask(){
+    navigate('/admin/all-tasks');
+  }
 
   return (
     <div className="space-y-6">
@@ -103,7 +110,7 @@ export default function AdminDashboard() {
               <Activity size={18} className="text-primary-500" />
               Recent Tasks
             </h2>
-            <button className="text-sm font-semibold text-primary-600 hover:text-primary-700 flex items-center gap-1">
+            <button onClick={redirectToTask} className="text-sm font-semibold text-primary-600 hover:text-primary-700 flex items-center gap-1">
               View All <ArrowRight size={14} />
             </button>
           </div>

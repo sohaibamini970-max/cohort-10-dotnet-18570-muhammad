@@ -2,11 +2,12 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 
 const TaskContext = createContext();
-const API_BASE = "https://localhost:7213/api/tasks";
+const API_BASE = "http://localhost:5290/api/tasks";
 
 export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState([]);
-  const [users, setUsers] = useState([]); // For admin dropdown
+  const [users, setUsers] = useState([]);
+  const [trackingTasks, setTrackingTasks] = useState([]);
   const { user } = useAuth();
 
   const fetchTasks = async () => {
@@ -51,6 +52,9 @@ export function TaskProvider({ children }) {
   useEffect(() => {
     fetchTasks();
     fetchUsers();
+    if (user?.role === "admin") {
+      fetchTrackingData();
+    }
   }, [user]);
 
   const createTask = async (taskData) => {
@@ -143,9 +147,20 @@ export function TaskProvider({ children }) {
     }
   };
 
+  const fetchTrackingData = async () => {
+    const token = localStorage.getItem("tm_token");
+    const res = await fetch(`${API_BASE}/tracking`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setTrackingTasks(data);
+    }
+  };
+
   // Update your Provider value:
   return (
-    <TaskContext.Provider value={{ tasks, users, createTask, toggleStep, addChallenge, submitTask, addStep, reopenTask }}>
+    <TaskContext.Provider value={{ tasks, users, createTask, toggleStep, addChallenge, submitTask, addStep, reopenTask, trackingTasks, fetchTrackingData }}>
       {children}
     </TaskContext.Provider>
   );
