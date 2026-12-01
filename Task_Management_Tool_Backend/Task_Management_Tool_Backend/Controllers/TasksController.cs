@@ -247,6 +247,59 @@ namespace Task_Management_Tool_Backend.Controllers
             await _context.SaveChangesAsync();
             return Ok(new { message = "Task reopened for editing. Previous work preserved." });
         }
+
+        // ==========================================
+        // GET: api/tasks/tracking
+        // ==========================================
+        [HttpGet("tracking")]
+        [Authorize(Roles = "admin")]
+        public async Task<IActionResult> GetTrackingData()
+        {
+            var tasks = await _context.Tasks
+                .Include(t => t.Assignee)
+                .Include(t => t.Submission)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            var result = tasks.Select(t => {
+                // Calculate dynamic deadline state based on current date
+                string deadlineState = "upcoming";
+
+                if (t.Submission != null)
+                {
+                    // Task is submitted. Check if it was late.
+                    if (t.DueDate.HasValue && t.Submission.SubmittedAt > t.DueDate.Value)
+                        deadlineState = "late";
+                    else
+                        deadlineState = "on-time";
+                }
+                else
+                {
+                    // Task is not submitted. Check if it's overdue.
+                    if (t.DueDate.HasValue && DateTime.UtcNow > t.DueDate.Value)
+                        deadlineState = "overdue";
+                    else
+                        deadlineState = "upcoming";
+                }
+
+                return new
+                {
+                    t.Id,
+                    t.Title,
+                    t.Description,
+                    t.Status,
+                    t.Priority,
+                    t.DueDate,
+                    t.CreatedAt,
+                    AssigneeName = $"{t.Assignee.FirstName} {t.Assignee.LastName}",
+                    DeadlineState = deadlineState, // "on-time", "late", "upcoming", "overdue"
+                    SubmittedAt = t.Submission?.SubmittedAt,
+                    IsSubmitted = t.Submission != null
+                };
+            });
+
+            return Ok(result);
+        }
     }
 
     // DTOs
