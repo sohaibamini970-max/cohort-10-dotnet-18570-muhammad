@@ -1,163 +1,100 @@
-import { useState } from "react";
-import {
-  Search,
-  Send,
-  Inbox,
-  MoreVertical,
-  ArrowLeft,
-} from "lucide-react";
+import { useState, useEffect } from "react";
+import { Search, Send, Inbox, User, ShieldCheck } from "lucide-react";
+import { useMessages } from "../../context/MessageContext";
 import { useAuth } from "../../context/AuthContext";
 
-const MOCK_MESSAGES = [
-  {
-    id: 1,
-    sender: "Sarah K.",
-    subject: "Update on Landing Page Design",
-    preview: "Hey, I've finished the wireframes. Could you review them?",
-    body: "Hey Admin,\n\nI've finished the wireframes for the new landing page. I ran into a slight issue with the brand colors but I managed to find a workaround.\n\nCould you review them when you have a moment? The link to the Figma file is in the task submission.\n\nThanks!",
-    time: "10:30 AM",
-    unread: true,
-  },
-  {
-    id: 2,
-    sender: "Mike R.",
-    subject: "API Documentation Delay",
-    preview: "I might need an extra day for the API docs.",
-    body: "Hi,\n\nJust a heads up — I might need an extra day for the API documentation. I found a few undocumented endpoints that need testing.\n\nLet me know if that's an issue.\n\nMike",
-    time: "Yesterday",
-    unread: false,
-  },
-  {
-    id: 3,
-    sender: "Emma L.",
-    subject: "Q4 Roadmap Review",
-    preview: "Can we push our 1:1 to tomorrow?",
-    body: "Hi Admin,\n\nSomething came up this afternoon. Can we push our 1:1 meeting to tomorrow morning instead?\n\nLet me know.",
-    time: "Mon",
-    unread: false,
-  },
-];
-
-export default function Messages() {
+export default function AdminMessages() {
   const { user } = useAuth();
-  const [messages, setMessages] = useState(MOCK_MESSAGES);
-  const [activeId, setActiveId] = useState(messages[0].id);
-  const [replyText, setReplyText] = useState("");
+  const { conversation, activeContactId, setActiveContactId, sendMessage } = useMessages();
+  const [contacts, setContacts] = useState([]);
+  const [text, setText] = useState("");
+  const [search, setSearch] = useState("");
 
-  const activeMsg = messages.find((m) => m.id === activeId);
+  // Fetch all users to chat with
+  useEffect(() => {
+    const fetchUsers = async () => {
+      const token = localStorage.getItem("tm_token");
+      const res = await fetch("https://localhost:7213/api/tasks/users", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) setContacts(await res.json());
+    };
+    fetchUsers();
+  }, []);
 
-  const handleSelect = (id) => {
-    setActiveId(id);
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, unread: false } : m))
-    );
-  };
+  const filteredContacts = contacts.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
+  const activeContact = contacts.find(c => c.id === activeContactId);
 
-  const handleReply = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (!replyText.trim()) return;
-    alert(`Reply sent to ${activeMsg.sender}:\n\n"${replyText}"`);
-    setReplyText("");
+    if (!text.trim() || !activeContactId) return;
+    sendMessage(text, activeContactId);
+    setText("");
   };
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col">
-      <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Messages</h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1">
-          Communicate with your team members.
-        </p>
+    <div className="h-[calc(100vh-8rem)] flex flex-col space-y-4">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold dark:text-white">Admin Messages</h1>
+        <p className="text-slate-500 dark:text-slate-400 mt-1">Communicate privately with team members.</p>
       </div>
 
       <div className="flex-1 bg-white rounded-2xl border border-slate-200 flex overflow-hidden shadow-sm">
-
-        {/* Sidebar (Inbox) */}
+        {/* Contacts Sidebar */}
         <div className="w-80 border-r border-slate-200 flex flex-col flex-shrink-0 hidden md:flex">
           <div className="p-4 border-b border-slate-200">
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search messages..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 text-slate-800"
-              />
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users..." className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {messages.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => handleSelect(m.id)}
-                className={`w-full text-left p-4 border-b border-slate-100 transition flex flex-col gap-1 ${activeId === m.id
-                    ? "bg-primary-50 border-l-4 border-l-primary-600"
-                    : "hover:bg-slate-50 border-l-4 border-l-transparent"
-                  }`}
-              >
-                <div className="flex justify-between items-center w-full">
-                  <span className={`text-sm ${m.unread ? "font-bold text-slate-800" : "font-medium text-slate-600"}`}>
-                    {m.sender}
-                  </span>
-                  <span className="text-[10px] text-slate-400">{m.time}</span>
+            {filteredContacts.map(c => (
+              <button key={c.id} onClick={() => setActiveContactId(c.id)} className={`w-full text-left p-4 border-b border-slate-100 transition flex items-center gap-3 ${activeContactId === c.id ? "bg-primary-50 border-l-4 border-l-primary-600" : "hover:bg-slate-50 border-l-4 border-l-transparent"}`}>
+                <div className="w-10 h-10 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold">
+                  {c.name[0]}
                 </div>
-                <p className={`text-xs truncate ${m.unread ? "font-semibold text-slate-700" : "text-slate-500"}`}>
-                  {m.subject}
-                </p>
-                <p className="text-xs text-slate-400 truncate">{m.preview}</p>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm font-bold truncate ${activeContactId === c.id ? "text-primary-700" : "text-slate-800"}`}>{c.name}</p>
+                  <p className="text-xs text-slate-500 truncate">Team Member</p>
+                </div>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col min-w-0 bg-slate-50">
-          {activeMsg ? (
+        {/* Chat Area */}
+        <div className="flex-1 flex flex-col bg-slate-50 min-w-0">
+          {activeContact ? (
             <>
-              <div className="p-4 border-b border-slate-200 bg-white flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <button className="md:hidden p-2 rounded-lg hover:bg-slate-100">
-                    <ArrowLeft size={18} />
-                  </button>
-                  <div className="w-10 h-10 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold">
-                    {activeMsg.sender[0]}
-                  </div>
-                  <div>
-                    <p className="font-bold text-sm text-slate-800">{activeMsg.sender}</p>
-                    <p className="text-xs text-slate-500">{activeMsg.subject}</p>
-                  </div>
-                </div>
-                <button className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
-                  <MoreVertical size={18} />
-                </button>
-              </div>
-
-              <div className="flex-1 p-6 overflow-y-auto space-y-6">
-                <div className="flex gap-3 max-w-2xl">
-                  <div className="w-8 h-8 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-1">
-                    {activeMsg.sender[0]}
-                  </div>
-                  <div className="bg-white border border-slate-200 p-4 rounded-2xl rounded-tl-sm shadow-sm">
-                    <p className="text-sm text-slate-700 whitespace-pre-wrap">
-                      {activeMsg.body}
-                    </p>
-                    <span className="text-[10px] text-slate-400 mt-2 block">{activeMsg.time}</span>
-                  </div>
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center gap-3 bg-white">
+                <div className="w-10 h-10 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold">{activeContact.name[0]}</div>
+                <div>
+                  <p className="font-bold text-sm text-slate-800">{activeContact.name}</p>
+                  <p className="text-xs text-slate-500">Team Member</p>
                 </div>
               </div>
-
+              <div className="flex-1 p-6 overflow-y-auto space-y-4">
+                {conversation.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-slate-400">
+                    <Inbox size={40} className="opacity-20 mb-3" />
+                    <p>No messages yet. Say hello!</p>
+                  </div>
+                ) : (
+                  conversation.map(msg => (
+                    <div key={msg.id} className={`flex ${msg.isMe ? "justify-end" : "justify-start"}`}>
+                      <div className={`p-3 rounded-2xl text-sm max-w-[75%] ${msg.isMe ? "bg-primary-600 text-white rounded-br-sm" : "bg-white text-slate-800 border border-slate-200 rounded-bl-sm"}`}>
+                        {msg.text}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
               <div className="p-4 bg-white border-t border-slate-200">
-                <form onSubmit={handleReply} className="flex gap-3">
-                  <input
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder={`Reply to ${activeMsg.sender}...`}
-                    className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 text-slate-800"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!replyText.trim()}
-                    className="px-5 py-3 rounded-xl bg-primary-600 text-white font-semibold flex items-center gap-2 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                  >
-                    <Send size={16} /> <span className="hidden sm:inline">Send</span>
+                <form onSubmit={handleSubmit} className="flex gap-2">
+                  <input value={text} onChange={e => setText(e.target.value)} placeholder="Type a message..." className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                  <button type="submit" disabled={!text.trim()} className="px-5 py-3 rounded-xl bg-primary-600 text-white font-bold flex items-center gap-2 hover:bg-primary-700 disabled:opacity-50 transition">
+                    <Send size={16} />
                   </button>
                 </form>
               </div>
@@ -165,7 +102,7 @@ export default function Messages() {
           ) : (
             <div className="flex-1 flex items-center justify-center text-slate-400 flex-col gap-2">
               <Inbox size={48} className="opacity-20" />
-              <p>Select a message to read</p>
+              <p>Select a member to chat</p>
             </div>
           )}
         </div>

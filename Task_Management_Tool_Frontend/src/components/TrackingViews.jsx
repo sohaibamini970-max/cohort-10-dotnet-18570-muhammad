@@ -46,7 +46,7 @@ export function TableView({ tasks }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
       <table className="w-full text-sm text-left">
-        <thead className="bg-slate-50 text-slate-500">
+        <thead className="bg-indigo-600 text-white">
           <tr>
             <th className="px-4 py-3 font-bold">Task</th>
             <th className="px-4 py-3 font-bold">Due Date</th>

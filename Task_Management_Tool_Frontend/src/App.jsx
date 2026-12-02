@@ -26,6 +26,7 @@ import AdminTrackCompleted from "./pages/admin/tracking/AdminTrackCompleted";
 import AdminTrackPending from "./pages/admin/tracking/AdminTrackPending";
 import AdminTrackOverdue from "./pages/admin/tracking/AdminTrackOverdue";
 import AdminTrackDeadlinePassed from "./pages/admin/tracking/AdminTrackDeadlinePassed";
+import { NotificationProvider } from "./context/NotificationContext";
 
 // Inside the Admin Route block:
 function ProtectedRoute({ children }) {
@@ -94,7 +95,9 @@ export default function App() {
       <AuthProvider>
         <TaskProvider>
           <MessageProvider>
-            <AppRoutes />
+            <NotificationProvider>
+              <AppRoutes />
+            </NotificationProvider>
           </MessageProvider>
         </TaskProvider>
       </AuthProvider>

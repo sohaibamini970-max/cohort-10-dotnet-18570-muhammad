@@ -1,67 +1,46 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 
 const MessageContext = createContext();
+const API_BASE = "https://localhost:7213/api/messages";
 
 export function MessageProvider({ children }) {
+  const [activeContactId, setActiveContactId] = useState(null);
+  const [conversation, setConversation] = useState([]);
   const { user } = useAuth();
-  
-  // Seed messages between user and admin
-  const [messages, setMessages] = useState(() => {
-    const stored = localStorage.getItem("tm_messages");
-    return stored ? JSON.parse(stored) : [
-      {
-        id: 1,
-        sender: "admin@task.com",
-        senderName: "Admin User",
-        receiver: "user@task.com",
-        text: "Hi John, let me know if you need any help with the Q4 roadmap task.",
-        time: new Date(Date.now() - 86400000).toISOString(), // 1 day ago
-      },
-      {
-        id: 2,
-        sender: "user@task.com",
-        senderName: "John Doe",
-        receiver: "admin@task.com",
-        text: "Thanks! I'm reviewing it now. Should have it submitted by tomorrow.",
-        time: new Date(Date.now() - 82800000).toISOString(),
+
+  const fetchConversation = async (contactId) => {
+    if (!user || !contactId) return;
+    const token = localStorage.getItem("tm_token");
+    try {
+      const res = await fetch(`${API_BASE}/conversation/${contactId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setConversation(data);
       }
-    ];
-  });
-
-  useEffect(() => {
-    localStorage.setItem("tm_messages", JSON.stringify(messages));
-  }, [messages]);
-
-  const sendMessage = (text) => {
-    if (!text.trim() || !user) return;
-    
-    // Determine receiver based on role
-    const receiver = user.role === "admin" ? "user@task.com" : "admin@task.com";
-    const receiverName = user.role === "admin" ? "John Doe" : "Admin User";
-
-    const newMsg = {
-      id: Date.now(),
-      sender: user.email,
-      senderName: user.name,
-      receiver: receiver,
-      receiverName: receiverName,
-      text: text.trim(),
-      time: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, newMsg]);
+    } catch (err) {
+      console.error("Fetch conversation failed", err);
+    }
   };
 
-  // Filter messages that belong to the current user's conversation
-  const conversation = messages.filter(
-    (m) => 
-      (m.sender === user?.email && m.receiver === (user?.role === "admin" ? "user@task.com" : "admin@task.com")) ||
-      (m.receiver === user?.email && m.sender === (user?.role === "admin" ? "user@task.com" : "admin@task.com"))
-  ).sort((a, b) => new Date(a.time) - new Date(b.time));
+  useEffect(() => {
+    if (activeContactId) fetchConversation(activeContactId);
+  }, [activeContactId]);
+
+  const sendMessage = async (text, receiverId) => {
+    const token = localStorage.getItem("tm_token");
+    const res = await fetch(`${API_BASE}/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ receiverId, text })
+    });
+    if (res.ok) await fetchConversation(receiverId);
+  };
 
   return (
-    <MessageContext.Provider value={{ conversation, sendMessage }}>
+    <MessageContext.Provider value={{ conversation, activeContactId, setActiveContactId, sendMessage }}>
       {children}
     </MessageContext.Provider>
   );

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTasks } from "../../context/TaskContext";
+import { useNavigate } from "react-router-dom";
 
 const statusColor = {
   Completed: "bg-emerald-100 text-emerald-700",
@@ -24,6 +25,11 @@ const priorityColor = {
 export default function Dashboard() {
   const { user } = useAuth();
   const { tasks } = useTasks();
+  const navigate = useNavigate();
+
+  function redirectToTasks(){
+    navigate('/tracking')
+  }
 
   // Calculate stats dynamically
   const total = tasks.length;
@@ -95,7 +101,7 @@ export default function Dashboard() {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <div className="flex items-center justify-between p-5 border-b border-slate-200">
             <h3 className="font-bold text-lg text-indigo-600">Recent Tasks</h3>
-            <button className="text-sm font-semibold text-indigo-600 hover:text-primary-700 flex items-center gap-1">
+            <button onClick={redirectToTasks} className="text-sm font-semibold text-indigo-600 hover:text-primary-700 flex items-center gap-1">
               View all <ArrowUpRight size={14} />
             </button>
           </div>
