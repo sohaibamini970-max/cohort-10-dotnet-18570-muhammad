@@ -15,6 +15,8 @@ namespace Task_Management_Tool_Backend.Data
         public DbSet<TaskItem> Tasks { get; set; }
         public DbSet<TaskStep> TaskSteps { get; set; }
         public DbSet<TaskChallenge> TaskChallenges { get; set; }
+        public DbSet<Message> Messages { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
         public DbSet<TaskSubmission> TaskSubmissions { get; set; }
     }
 }

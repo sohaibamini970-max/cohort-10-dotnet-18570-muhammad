@@ -103,6 +103,7 @@ namespace Task_Management_Tool_Backend.Controllers
                 }
 
                 _context.Tasks.Add(task);
+                AddNotification(dto.AssigneeId, "New Task Assigned", $"You have been assigned: {task.Title}", "task_assigned");
                 await _context.SaveChangesAsync();
 
                 return Ok(new { message = "Task created successfully", taskId = task.Id });
@@ -157,6 +158,17 @@ namespace Task_Management_Tool_Backend.Controllers
             if (step == null) return NotFound(new { message = "Work step not found." });
 
             step.IsDone = !step.IsDone;
+   
+            if (step.IsDone)
+            {
+                var task = await _context.Tasks.FindAsync(id);
+                var assignee = await _context.Users.FindAsync(task.AssigneeId);
+                var admins = await _context.Users.Where(u => u.Role == "admin").ToListAsync();
+                foreach (var admin in admins)
+                {
+                    AddNotification(admin.Id, "Task Progress Update", $"{assignee.FirstName} completed a step on: {task.Title}", "task_updated");
+                }
+            }
             await _context.SaveChangesAsync();
             return Ok(step);
         }
@@ -224,6 +236,13 @@ namespace Task_Management_Tool_Backend.Controllers
             }
 
             task.Status = "Completed";
+        
+            var assignee = await _context.Users.FindAsync(task.AssigneeId);
+            var admins = await _context.Users.Where(u => u.Role == "admin").ToListAsync();
+            foreach (var admin in admins)
+            {
+                AddNotification(admin.Id, "Task Submitted", $"{assignee.FirstName} {assignee.LastName} submitted: {task.Title}", "task_completed");
+            }
             await _context.SaveChangesAsync();
 
             return Ok(new { message = "Task submitted successfully." });
@@ -246,6 +265,17 @@ namespace Task_Management_Tool_Backend.Controllers
 
             await _context.SaveChangesAsync();
             return Ok(new { message = "Task reopened for editing. Previous work preserved." });
+        }
+
+        private void AddNotification(Guid userId, string title, string message, string type)
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = userId,
+                Title = title,
+                Message = message,
+                Type = type
+            });
         }
 
         // ==========================================
@@ -299,6 +329,67 @@ namespace Task_Management_Tool_Backend.Controllers
             });
 
             return Ok(result);
+        }
+
+        // ==========================================
+        // GET: api/tasks/my-tracking (User Tracking)
+        // ==========================================
+        [HttpGet("my-tracking")]
+        public async Task<IActionResult> GetMyTrackingData()
+        {
+            try
+            {
+                var userId = GetUserId();
+
+                var tasks = await _context.Tasks
+                    .Include(t => t.Assignee)
+                    .Include(t => t.Submission)
+                    .Where(t => t.AssigneeId == userId)
+                    .OrderByDescending(t => t.CreatedAt)
+                    .ToListAsync();
+
+                var result = tasks.Select(t => {
+                    string deadlineState = "upcoming";
+
+                    if (t.Submission != null)
+                    {
+                        // Task is submitted. Check if it was late.
+                        if (t.DueDate.HasValue && t.Submission.SubmittedAt > t.DueDate.Value)
+                            deadlineState = "late";
+                        else
+                            deadlineState = "on-time";
+                    }
+                    else
+                    {
+                        // Task is not submitted. Check if it's overdue.
+                        if (t.DueDate.HasValue && DateTime.UtcNow > t.DueDate.Value)
+                            deadlineState = "overdue";
+                        else
+                            deadlineState = "upcoming";
+                    }
+
+                    return new
+                    {
+                        t.Id,
+                        t.Title,
+                        t.Description,
+                        t.Status,
+                        t.Priority,
+                        t.DueDate,
+                        t.CreatedAt,
+                        AssigneeName = $"{t.Assignee.FirstName} {t.Assignee.LastName}",
+                        DeadlineState = deadlineState, // "on-time", "late", "upcoming", "overdue"
+                        SubmittedAt = t.Submission?.SubmittedAt,
+                        IsSubmitted = t.Submission != null
+                    };
+                });
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error fetching tracking data", error = ex.Message });
+            }
         }
     }
 
