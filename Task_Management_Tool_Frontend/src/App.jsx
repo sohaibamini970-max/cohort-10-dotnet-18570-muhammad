@@ -4,15 +4,15 @@ import { TaskProvider } from "./context/TaskContext";
 import { MessageProvider } from "./context/MessageContext"
 
 import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import Tasks from "./pages/Tasks";
+import Dashboard from "./pages/user/Dashboard";
+import Tasks from "./pages/user/Tasks";
 import Layout from "./components/Layout";
-import UserMessages from "./pages/UserMessages";
+import UserMessages from "./pages/user/UserMessages";
 
-import TrackingViewAll from "./pages/tracking/TrackingViewAll";
-import TrackingCompleted from "./pages/tracking/TrackingCompleted";
-import TrackingPending from "./pages/tracking/TrackingPending";
-import TrackingOverdue from "./pages/tracking/TrackingOverdue";
+import TrackingViewAll from "./pages/user/tracking/TrackingViewAll";
+import TrackingCompleted from "./pages/user/tracking/TrackingCompleted";
+import TrackingPending from "./pages/user/tracking/TrackingPending";
+import TrackingOverdue from "./pages/user/tracking/TrackingOverdue";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";

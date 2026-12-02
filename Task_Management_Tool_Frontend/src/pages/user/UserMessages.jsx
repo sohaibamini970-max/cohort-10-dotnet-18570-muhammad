@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Send, User, ShieldCheck, Search, Mail, ChevronLeft } from "lucide-react";
-import { useMessages } from "../context/MessageContext";
-import { useAuth } from "../context/AuthContext";
+import { useMessages } from "../../context/MessageContext";
+import { useAuth } from "../../context/AuthContext";
 
 // Mock contacts for the user to select from
 const CONTACTS = [

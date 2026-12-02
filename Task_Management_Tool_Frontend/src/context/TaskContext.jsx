@@ -8,6 +8,7 @@ export function TaskProvider({ children }) {
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
   const [trackingTasks, setTrackingTasks] = useState([]);
+  const [myTracking, setMyTracking] = useState([]);
   const { user } = useAuth();
 
   const fetchTasks = async () => {
@@ -49,9 +50,26 @@ export function TaskProvider({ children }) {
     }
   };
 
+  const fetchMyTracking = async () => {
+  if (!user) return;
+  const token = localStorage.getItem("tm_token");
+  try {
+    const res = await fetch(`${API_BASE}/my-tracking`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setMyTracking(data);
+    }
+  } catch (err) {
+    console.error("Error fetching tracking:", err);
+  }
+};
+
   useEffect(() => {
     fetchTasks();
     fetchUsers();
+    fetchMyTracking();
     if (user?.role === "admin") {
       fetchTrackingData();
     }
@@ -160,7 +178,7 @@ export function TaskProvider({ children }) {
 
   // Update your Provider value:
   return (
-    <TaskContext.Provider value={{ tasks, users, createTask, toggleStep, addChallenge, submitTask, addStep, reopenTask, trackingTasks, fetchTrackingData }}>
+    <TaskContext.Provider value={{ tasks, users,myTracking, createTask, toggleStep, addChallenge, submitTask, addStep, reopenTask, trackingTasks, fetchTrackingData }}>
       {children}
     </TaskContext.Provider>
   );

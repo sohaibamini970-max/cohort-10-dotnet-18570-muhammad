@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import {
   CalendarDays, ListChecks, AlertTriangle, Send, CheckCircle2, X, ExternalLink, Link2, FileText, Download, PlusCircle, Upload, RefreshCw, Trash2
 } from "lucide-react";
-import { useTasks } from "../context/TaskContext";
+import { useTasks } from "../../context/TaskContext";
 
 const statusColor = { Completed: "bg-emerald-100 text-emerald-700", "In Progress": "bg-amber-100 text-amber-700", Pending: "bg-slate-100 text-slate-700" };
 const priorityColor = { High: "bg-red-100 text-red-700", Medium: "bg-amber-100 text-amber-700", Low: "bg-slate-100 text-slate-700" };

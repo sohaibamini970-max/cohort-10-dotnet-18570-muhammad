@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 
 const AuthContext = createContext();
-const API_BASE = "http://localhost:5290"; // 👈 centralized
+const API_BASE = "https://localhost:7213"; // 👈 centralized
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);

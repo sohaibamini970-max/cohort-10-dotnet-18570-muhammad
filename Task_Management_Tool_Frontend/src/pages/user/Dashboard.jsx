@@ -6,8 +6,8 @@ import {
   TrendingUp,
   ArrowUpRight,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import { useTasks } from "../context/TaskContext";
+import { useAuth } from "../../context/AuthContext";
+import { useTasks } from "../../context/TaskContext";
 
 const statusColor = {
   Completed: "bg-emerald-100 text-emerald-700",
